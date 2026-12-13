@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECE-201 – Op-Amp vs. Comparator Simulation</title>
+<style>
+body{margin:0;padding:16px;background:#0e1319;color:#e4eaf2;font:13px system-ui,sans-serif}
+#scopeapp{max-width:1000px;margin:0 auto;background:#141a21;color:#e4eaf2;border:1px solid #3b4858;border-radius:14px;padding:14px;font:13px system-ui,sans-serif;box-sizing:border-box}
+#scopeapp *{box-sizing:border-box}
+#scopeapp button{background:#293442;color:#edf4ff;border:1px solid #4b596a;border-radius:7px;padding:8px 13px;cursor:pointer;font:inherit}
+#scopeapp button.active{background:#285d96;border-color:#65a8ff}
+#scopeapp input[type=range]{width:100%;accent-color:#65a8ff;cursor:pointer;margin:10px 0}
+#scopeapp .readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0}
+#scopeapp .reading{background:#202934;border:1px solid #354251;border-radius:8px;padding:10px 7px;min-width:0}
+#scopeapp .reading strong{display:block;font-size:clamp(17px,4vw,25px);font-variant-numeric:tabular-nums;margin:5px 0}
+#scopeapp .sub{font-size:11px;color:#a8b9ca}
+#scopeapp .line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#scopeapp .controls{display:flex;gap:7px;flex-wrap:wrap}
+#scopeapp label{cursor:pointer}
+#scopeapp canvas{width:100%;height:310px;display:block;border-radius:5px}
+#scopeapp .schematics{margin-top:16px;border:1px solid #43505f;border-radius:9px;background:#1b1b1b;padding:12px 7px}
+#scopeapp .schematics svg{display:block;width:100%;height:auto}
+#scopeapp footer{text-align:center;margin-top:16px;color:#a8b9ca;line-height:1.8}
+#scopeapp footer a{color:#67aaff}
+</style>
+</head>
+<body>
+<main id="scopeapp">
+<div class="line" style="margin-bottom:12px">
+<div><b style="font-size:16px;letter-spacing:1px">LIVE OSCILLOSCOPE</b><div class="sub" style="margin-top:4px">3 channels · DC coupling · Roll mode</div></div>
+<span id="runlabel" style="color:#43eb7f;font-weight:bold">● RUNNING</span>
+</div>
+<div class="controls" style="margin-bottom:15px">
+<button id="dc" class="active">DC voltage</button>
+<button id="sine">Sine wave</button>
+</div>
+<div class="line"><b id="inputlabel">Input voltage</b><strong id="voltage" style="font-size:23px;color:#fff">3.2 V</strong></div>
+<input id="vin" aria-label="Input voltage" type="range" min="0" max="4" step="0.1" value="3.2">
+<div class="line sub"><span>0 V</span><span>1 V</span><span>2 V</span><span>3 V</span><span>4 V</span></div>
+<div id="freqpanel" style="display:none;margin-top:12px">
+<div class="line"><b>Sine-wave frequency</b><strong id="freqval">1.0 Hz</strong></div>
+<input id="freq" aria-label="Sine wave frequency" type="range" min=".5" max="5" step=".1" value="1">
+<div class="line sub"><span>0.5 Hz</span><span>5 Hz</span></div>
+</div>
+<div style="border:1px solid #43505f;border-radius:9px;background:#080d12;padding:8px;margin-top:14px">
+<div class="line sub" style="padding:3px 4px 6px"><span>200 ms/div · 1 V/div</span><span>2.00 s / screen</span></div>
+<canvas id="scope" aria-label="Scrolling input, op amp and comparator waveforms"></canvas>
+<div class="line sub" style="padding:6px 4px 2px"><span>OLDEST</span><span>← History moves left</span><span>← NEWEST</span></div>
+</div>
+<div class="readouts">
+<div class="reading" style="border-top:3px solid white"><label style="color:white"><input type="checkbox" id="ch1" checked> CH1 · Input</label><strong id="r1" style="color:white">3.20 V</strong><span class="sub">Input signal</span></div>
+<div class="reading" style="border-top:3px solid #318bff"><label style="color:#67aaff"><input type="checkbox" id="ch2" checked> CH2 · Op-amp</label><strong id="r2" style="color:#67aaff">6.40 V</strong><span class="sub">Gain = 2×</span></div>
+<div class="reading" style="border-top:3px solid #36e477"><label style="color:#36e477"><input type="checkbox" id="ch3" checked> CH3 · Comp.</label><strong id="r3" style="color:#36e477">5.00 V</strong><span class="sub" id="compstatus">HIGH (1)</span></div>
+</div>
+<div class="line" style="margin:10px 0;color:#eac14e"><span>┄┄ Comparator reference</span><b>2.00 V</b></div>
+<div class="controls">
+<button id="pause">Ⅱ Pause</button><button id="reset">↻ Reset</button><button id="clear">Clear history</button>
+</div>
+<div class="sub" style="margin-top:12px;line-height:1.6">Adjust the input while running. Previous voltages remain on-screen for two seconds. Uncheck a channel to hide its trace.</div>
+<div class="schematics">
+<svg viewBox="0 0 660 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Non-inverting op-amp with two 10 kilo-ohm resistors and a comparator with a 2 volt reference">
+<g font-family="system-ui,sans-serif" fill="#eeeeee">
+<text x="165" y="26" font-size="19" font-weight="600" text-anchor="middle">Op-amp configuration</text>
+<text x="495" y="26" font-size="19" font-weight="600" text-anchor="middle">Comparator configuration</text>
+<g stroke="#eeeeee" stroke-width="2.5" fill="none" stroke-linejoin="round">
+<path d="M117 65 V185 L229 125 Z"/>
+<path d="M18 95 H117"/>
+<path d="M76 155 H117"/>
+<path d="M229 125 H301"/>
+<path d="M76 227 H52 V241"/>
+<rect x="41" y="241" width="22" height="42"/>
+<path d="M52 283 V290 M36 290 H68 M41 296 H63 M47 302 H57"/>
+</g>
+<g stroke="#318bff" stroke-width="2.7" fill="none" stroke-linejoin="round">
+<path d="M76 155 V227 H117"/>
+<rect x="117" y="215" width="72" height="24"/>
+<path d="M189 227 H269 V125"/>
+</g>
+<circle cx="76" cy="227" r="5" fill="#eeeeee"/>
+<circle cx="269" cy="125" r="5" fill="#eeeeee"/>
+<text x="18" y="82" font-size="18">V<tspan baseline-shift="sub" font-size="12">in</tspan></text>
+<text x="132" y="102" font-size="26">+</text>
+<text x="132" y="163" font-size="26">−</text>
+<text x="258" y="111" fill="#318bff" font-size="18">OUT</text>
+<text x="153" y="205" text-anchor="middle" font-size="18">10 kΩ</text>
+<text x="72" y="267" font-size="18">10 kΩ</text>
+<text x="165" y="354" font-family="Georgia,serif" font-size="24" font-style="italic" text-anchor="middle">V<tspan baseline-shift="sub" font-size="15">out</tspan> = 2V<tspan baseline-shift="sub" font-size="15">in</tspan></text>
+<g stroke="#eeeeee" stroke-width="2.5" fill="none" stroke-linejoin="round">
+<path d="M447 65 V185 L559 125 Z"/>
+<path d="M348 95 H447 M348 155 H447"/>
+</g>
+<path d="M559 125 H637" stroke="#36e477" stroke-width="4" fill="none"/>
+<text x="348" y="82" font-size="18">V<tspan baseline-shift="sub" font-size="12">in</tspan></text>
+<text x="348" y="142" font-size="18" fill="#eac14e">2 V REF</text>
+<text x="462" y="102" font-size="26">+</text>
+<text x="462" y="163" font-size="26">−</text>
+<text x="590" y="111" font-size="18" fill="#36e477">OUT</text>
+<text x="495" y="239" font-size="18" text-anchor="middle">No negative feedback</text>
+<g font-family="Georgia,serif" font-style="italic" font-size="21">
+<text x="359" y="352">V<tspan baseline-shift="sub" font-size="13">out</tspan> =</text>
+<path d="M445 311 Q435 311 435 323 V335 Q435 343 427 346 Q435 350 435 358 V370 Q435 382 445 382" stroke="#eee" stroke-width="2" fill="none"/>
+<text x="454" y="332">5 V</text>
+<text x="520" y="332">V<tspan baseline-shift="sub" font-size="13">in</tspan> &gt; 2 V</text>
+<text x="454" y="367">0 V</text>
+<text x="520" y="367">V<tspan baseline-shift="sub" font-size="13">in</tspan> &lt; 2 V</text>
+</g>
+</g>
+</svg>
+<div class="sub" style="text-align:center;margin-top:2px">Power supply connections omitted for clarity.</div>
+</div>
+<footer>©2026 Chris Athanas<br><a href="https://github.com/realityexpander/ECE-201-Op-Amp-vs-Comparator-Simulation" target="_blank" rel="noopener noreferrer">Link to source</a></footer>
+</main>
+<script>
+(function(){
+const root=document.getElementById('scopeapp');
+const el=id=>root.querySelector('#'+id);
+const canvas=el('scope'),ctx=canvas.getContext('2d');
+let vin=3.2,mode='dc',freq=1,phase=0,phaseTime=0,t=0,running=true,last=null,nextSample=0;
+let history=[],lastComp=5;
+const span=2,dt=1/300;
+function getSample(time){
+ const amp=mode==='sine'?Math.min(1,vin,4-vin):0;
+ const v=vin+amp*Math.sin(phase+2*Math.PI*freq*(time-phaseTime));
+ let c=v>2+1e-10?5:v<2-1e-10?0:lastComp;
+ lastComp=c;
+ return {t:time,v,a:2*v,c};
+}
+function addSample(time){
+ history.push(getSample(time));
+}
+function seed(){
+ history=[];
+ for(let i=600;i>=0;i--)addSample(t-i*dt);
+ nextSample=t+dt;
+}
+seed();
+function readout(p){
+ el('r1').textContent=p.v.toFixed(2)+' V';
+ el('r2').textContent=p.a.toFixed(2)+' V';
+ el('r3').textContent=p.c.toFixed(2)+' V';
+ el('compstatus').textContent=Math.abs(p.v-2)<1e-10?'AT THRESHOLD':p.c===5?'HIGH (1)':'LOW (0)';
+}
+function draw(){
+ const r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,3);
+ const w=Math.max(1,r.width),h=Math.max(1,r.height);
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ }
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const l=36,rr=w-12,top=14,bottom=h-30,pw=rr-l,ph=bottom-top;
+ if(pw<=0)return;
+ // New samples enter at the right; a sample of age 2 s reaches the left.
+ const x=age=>rr-age/span*pw;
+ const y=v=>bottom-(v+.2)/8.4*ph;
+ ctx.fillStyle='#080d12';ctx.fillRect(0,0,w,h);
+ ctx.font='10px system-ui';ctx.textBaseline='middle';
+ for(let i=0;i<=10;i++){
+ const xx=l+pw*i/10;
+ ctx.strokeStyle=i===0||i===10?'#4a5866':'#253541';
+ ctx.setLineDash(i===0||i===10?[]:[2,4]);
+ ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bottom);ctx.stroke();
+ if(i%2===0){
+ ctx.fillStyle='#91a4b7';ctx.textAlign=i===0?'left':i===10?'right':'center';
+ ctx.fillText(i===10?'Now':((10-i)*.2).toFixed(1)+' s ago',xx,bottom+17);
+ }
+ }
+ for(let i=0;i<=8;i++){
+ const yy=y(i);
+ ctx.strokeStyle='#253541';ctx.setLineDash([2,4]);
+ ctx.beginPath();ctx.moveTo(l,yy);ctx.lineTo(rr,yy);ctx.stroke();
+ ctx.fillStyle='#a4b5c7';ctx.textAlign='right';ctx.fillText(i+' V',l-6,yy);
+ }
+ ctx.setLineDash([]);ctx.strokeStyle='#465563';ctx.strokeRect(l,top,pw,ph);
+ ctx.save();ctx.beginPath();ctx.rect(l,top,pw,ph);ctx.clip();
+ ctx.setLineDash([6,6]);ctx.strokeStyle='#eac14e';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(l,y(2));ctx.lineTo(rr,y(2));ctx.stroke();ctx.setLineDash([]);
+ ctx.font='10px system-ui';ctx.textAlign='right';ctx.fillStyle='#eac14e';ctx.fillText('2 V REF',rr-5,y(2)-10);
+ function trace(key,color,width,step,enabled){
+ if(!enabled||!history.length)return;
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.beginPath();
+ for(let i=0;i<history.length;i++){
+ const p=history[i],xx=x(t-p.t),yy=y(p[key]);
+ if(i===0)ctx.moveTo(xx,yy);
+ else{
+ if(step)ctx.lineTo(xx,y(history[i-1][key]));
+ ctx.lineTo(xx,yy);
+ }
+ }
+ ctx.stroke();
+ }
+ trace('c','#36e477',3.5,true,el('ch3').checked);
+ trace('a','#318bff',2.7,false,el('ch2').checked);
+ trace('v','#ffffff',1.5,false,el('ch1').checked);
+ if(history.length){
+ const p=history[history.length-1];
+ for(const [key,col,ch] of [['c','#36e477','ch3'],['a','#318bff','ch2'],['v','#fff','ch1']]){
+ if(!el(ch).checked)continue;
+ ctx.fillStyle=col;ctx.beginPath();ctx.arc(rr-2,y(p[key]),3,0,Math.PI*2);ctx.fill();
+ }
+ readout(p);
+ }
+ ctx.restore();
+}
+function animate(now){
+ if(last===null)last=now;
+ const elapsed=Math.max(0,(now-last)/1000);last=now;
+ if(running){
+ t+=elapsed;
+ if(nextSample<t-span)nextSample=t-span;
+ while(nextSample<=t){addSample(nextSample);nextSample+=dt}
+ while(history.length>1&&history[1].t<t-span)history.shift();
+ }
+ draw();
+ requestAnimationFrame(animate);
+}
+function captureChange(change){
+ if(running)addSample(t);
+ change();
+ if(running){addSample(t);nextSample=t+dt;}
+ draw();
+}
+el('vin').oninput=e=>{
+ captureChange(()=>vin=Number(e.target.value));
+ el('voltage').textContent=vin.toFixed(1)+' V';
+};
+function setMode(m){
+ captureChange(()=>{mode=m;phase=0;phaseTime=t;});
+ el('dc').classList.toggle('active',m==='dc');
+ el('sine').classList.toggle('active',m==='sine');
+ el('freqpanel').style.display=m==='sine'?'block':'none';
+ el('inputlabel').textContent=m==='sine'?'Input DC offset':'Input voltage';
+}
+el('dc').onclick=()=>setMode('dc');
+el('sine').onclick=()=>setMode('sine');
+el('freq').oninput=e=>{
+ captureChange(()=>{phase+=2*Math.PI*freq*(t-phaseTime);phaseTime=t;freq=Number(e.target.value);});
+ el('freqval').textContent=freq.toFixed(1)+' Hz';
+};
+function updateRun(){
+ el('pause').textContent=running?'Ⅱ Pause':'▶ Resume';
+ el('runlabel').textContent=running?'● RUNNING':'Ⅱ PAUSED';
+ el('runlabel').style.color=running?'#43eb7f':'#eac14e';
+}
+el('pause').onclick=()=>{running=!running;last=null;if(running){addSample(t);nextSample=t+dt}updateRun();draw();};
+el('clear').onclick=()=>{history=[];addSample(t);nextSample=t+dt;draw();};
+el('reset').onclick=()=>{
+ t=0;vin=3.2;freq=1;phase=0;phaseTime=0;last=null;lastComp=5;running=true;mode='dc';
+ el('vin').value='3.2';el('voltage').textContent='3.2 V';el('freq').value='1';el('freqval').textContent='1.0 Hz';
+ el('ch1').checked=el('ch2').checked=el('ch3').checked=true;
+ setMode('dc');seed();updateRun();draw();
+};
+draw();requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
