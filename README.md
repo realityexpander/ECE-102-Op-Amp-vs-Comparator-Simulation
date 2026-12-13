@@ -2,6 +2,10 @@
 
 An interactive electronics learning tool that demonstrates the difference between a non-inverting operational amplifier and a voltage comparator using a live, three-channel oscilloscope and matching circuit schematics.
 
+<img width="469" alt="image" src="https://github.com/user-attachments/assets/0878aa47-5303-4876-abe5-da432ab7a811" />
+
+Link to live app: 
+
 ## Features
 
 - Real-time oscilloscope in roll mode: new samples appear on the right and move toward the left.
