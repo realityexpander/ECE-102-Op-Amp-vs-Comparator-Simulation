@@ -4,7 +4,7 @@ An interactive electronics learning tool that demonstrates the difference betwee
 
 <img width="469" alt="image" src="https://github.com/user-attachments/assets/0878aa47-5303-4876-abe5-da432ab7a811" />
 
-Link to live app: 
+Link to live app: https://realityexpander.github.io/ECE-201-Op-Amp-vs-Comparator-Simulation/
 
 ## Features
 
@@ -16,6 +16,7 @@ Link to live app:
 - Live voltage readings, comparator HIGH/LOW indicator, Pause/Resume, Reset, and Clear history.
 - Embedded, scalable circuit schematics and output equations.
 - Single HTML file with embedded CSS, JavaScript, and SVG; no dependencies, installation, or internet connection required to run the simulator.
+- Conversation that built app: https://chatgpt.com/share/6b1edb20-1634-83ea-a32c-d98ca27ba60f
 
 ## Run locally
 
