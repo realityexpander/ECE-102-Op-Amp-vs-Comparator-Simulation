@@ -4,7 +4,7 @@ An interactive electronics learning tool that demonstrates the difference betwee
 
 <img width="469" alt="image" src="https://github.com/user-attachments/assets/0878aa47-5303-4876-abe5-da432ab7a811" />
 
-Link to live app: https://realityexpander.github.io/ECE-201-Op-Amp-vs-Comparator-Simulation/
+Link to live app: https://realityexpander.github.io/ECE-102-Op-Amp-vs-Comparator-Simulation/
 
 ## Features
 
